@@ -1,4 +1,5 @@
 import type { PasswordReset, PublicUser, RegisterInput, UpdateProfileInput, User } from "../types";
+import { createDefaultVipInfo, ensureVipForUser, stripPassword } from "./vipService";
 const API_URL = "http://localhost:3001";
 const SESSION_KEY = "milkshop_session";
 const RESET_TTL_MS = 10 * 60 * 1000;
@@ -7,13 +8,7 @@ function normalizeEmail(email: string): string {
     return email.trim().toLowerCase();
 }
 function toPublicUser(user: User): PublicUser {
-    return {
-        id: String(user.id),
-        fullName: user.fullName,
-        email: user.email,
-        phone: user.phone,
-        createdAt: user.createdAt,
-    };
+    return stripPassword(user);
 }
 async function request(path: string, init?: RequestInit): Promise<Response> {
     try {
@@ -59,6 +54,7 @@ export async function register(input: RegisterInput): Promise<PublicUser> {
             phone: input.phone.replace(/\s/g, ""),
             password: input.password,
             createdAt: new Date().toISOString(),
+            ...(await createDefaultVipInfo()),
         }),
     });
     if (!response.ok) {
@@ -72,9 +68,17 @@ export async function login(emailInput: string, password: string): Promise<Publi
     if (!user || user.password !== password) {
         throw new Error("Email hoặc mật khẩu không đúng");
     }
-    const publicUser = toPublicUser(user);
-    localStorage.setItem(SESSION_KEY, JSON.stringify(publicUser));
+    let vipUser = user;
+    try {
+        vipUser = await ensureVipForUser(user);
+    } catch {
+    }
+    const publicUser = toPublicUser(vipUser);
+    saveSession(publicUser);
     return publicUser;
+}
+export function saveSession(user: PublicUser): void {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(user));
 }
 export function getSession(): PublicUser | null {
     try {
@@ -93,7 +97,7 @@ export async function requestPasswordReset(emailInput: string): Promise<string> 
         throw new Error("Email này chưa được đăng ký");
     }
     const code = String(Math.floor(100000 + Math.random() * 900000));
-    await deleteResets(await findResets(email));
+    await deleteResets(await findResets(email)); // mỗi email chỉ giữ 1 mã mới nhất
     const response = await request("/passwordResets", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -147,7 +151,7 @@ export async function updateProfile(userId: string, input: UpdateProfileInput): 
         phone: input.phone.replace(/\s/g, ""),
     });
     const publicUser = toPublicUser(updated);
-    localStorage.setItem(SESSION_KEY, JSON.stringify(publicUser));
+    saveSession(publicUser);
     return publicUser;
 }
 export async function changePassword(userId: string, currentPassword: string, newPassword: string): Promise<void> {
