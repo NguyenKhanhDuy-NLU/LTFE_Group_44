@@ -1,3 +1,5 @@
+import type { VipInfo } from "./vip";
+export * from "./vip";
 export interface Brand {
     id: string;
     name: string;
@@ -59,7 +61,7 @@ export interface CategoryState {
     brands: Brand[];
     categories: Category[];
     loading: boolean;
-    error: string | null; // chưa có lỗi thì là null
+    error: string | null;
     keyword: string;
     categoryId: string;
     brandId: string;
@@ -117,14 +119,14 @@ export interface AccessoryState {
     sortBy: SortOption;
     currentPage: number;
 }
-export interface User {
+export type User = {
     id: string;
     fullName: string;
     email: string;
     phone: string;
     password: string;
     createdAt: string;
-}
+} & Partial<VipInfo>;
 export type PublicUser = Omit<User, "password">;
 export interface RegisterInput {
     fullName: string;
