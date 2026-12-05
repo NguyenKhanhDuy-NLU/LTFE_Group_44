@@ -7,7 +7,6 @@ export async function createOrder(input: NewOrderInput): Promise<Order> {
         ...input,
         id: "DH" + Date.now().toString().slice(-8),
         createdAt: new Date().toISOString(),
-        status: "pending",
     };
     const response = await fetch(API_URL + "/orders", {
         method: "POST",
@@ -21,6 +20,15 @@ export async function createOrder(input: NewOrderInput): Promise<Order> {
     return data;
 }
 
+export async function getOrderById(orderId: string): Promise<Order> {
+    const response = await fetch(API_URL + "/orders/" + encodeURIComponent(orderId));
+    if (!response.ok) {
+        throw new Error("Không tìm thấy đơn hàng");
+    }
+    const data: Order = await response.json();
+    return data;
+}
+
 export async function getOrdersByUser(userId: string): Promise<Order[]> {
     const response = await fetch(
         API_URL + "/orders?userId=" + encodeURIComponent(userId) + "&_sort=createdAt&_order=desc"
@@ -29,13 +37,5 @@ export async function getOrdersByUser(userId: string): Promise<Order[]> {
         throw new Error("Không thể tải lịch sử đơn hàng");
     }
     const data: Order[] = await response.json();
-    return data;
-}
-export async function getOrderById(orderId: string): Promise<Order> {
-    const response = await fetch(API_URL + "/orders/" + encodeURIComponent(orderId));
-    if (!response.ok) {
-        throw new Error("Không thể tải đơn hàng");
-    }
-    const data: Order = await response.json();
-    return data;
+    return data.filter((order) => String(order.userId) === String(userId));
 }
