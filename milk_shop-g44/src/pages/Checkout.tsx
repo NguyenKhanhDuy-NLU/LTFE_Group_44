@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import AppBreadcrumb from "../components/Layout/AppBreadcrumb";
+import CheckoutSteps from "../components/Order/CheckoutSteps";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import { clearCart } from "../redux/slices/cartSlice";
 import { fetchCategoryData } from "../redux/slices/categorySlice";
@@ -135,6 +136,7 @@ export default function Checkout() {
                 ]}
             />
             <h2 className="mb-4">Xác nhận mua</h2>
+            <CheckoutSteps current={1} />
 
             <div className="row g-4">
                 <div className="col-lg-7">

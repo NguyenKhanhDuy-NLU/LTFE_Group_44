@@ -1,5 +1,6 @@
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAppSelector } from "../redux/hooks";
+import CheckoutSteps from "../components/Order/CheckoutSteps";
 
 interface OrderSuccessState {
     orderId?: string;
@@ -20,6 +21,7 @@ export default function OrderSuccess() {
 
     return (
         <div className="container my-5 text-center" style={{ maxWidth: 600 }}>
+            <CheckoutSteps current={4} />
             <i className="bi bi-check-circle-fill text-success" style={{ fontSize: 80 }}></i>
             <h2 className="mt-3">Đặt hàng thành công!</h2>
             <p className="text-muted">
