@@ -1,6 +1,6 @@
-export type PaymentMethod = "cod" | "banking" | "momo" | "visa";
+export type PaymentMethod = "card" | "banking" | "momo";
 
-export type OrderStatus = "pending" | "shipping" | "delivered" | "cancelled";
+export type OrderStatus = "packing" | "shipping" | "delivering" | "delivered";
 
 export interface OrderItem {
     productId: string;
@@ -15,12 +15,17 @@ export interface Order {
     userId: string;
     createdAt: string;
     items: OrderItem[];
+    subtotal?: number;
+    discountPercent?: number;
+    discountAmount?: number;
+    vipCode?: string;
+    shipping?: number;
+    productPaid?: number;
     total: number;
     fullName: string;
     phone: string;
     address: string;
     payment: PaymentMethod;
-    status: OrderStatus;
 }
 
-export type NewOrderInput = Omit<Order, "id" | "createdAt" | "status">;
+export type NewOrderInput = Omit<Order, "id" | "createdAt">;
