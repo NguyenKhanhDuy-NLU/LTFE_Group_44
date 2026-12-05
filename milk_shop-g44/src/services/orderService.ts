@@ -31,3 +31,11 @@ export async function getOrdersByUser(userId: string): Promise<Order[]> {
     const data: Order[] = await response.json();
     return data;
 }
+export async function getOrderById(orderId: string): Promise<Order> {
+    const response = await fetch(API_URL + "/orders/" + encodeURIComponent(orderId));
+    if (!response.ok) {
+        throw new Error("Không thể tải đơn hàng");
+    }
+    const data: Order = await response.json();
+    return data;
+}
