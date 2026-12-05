@@ -4,6 +4,7 @@ import AppBreadcrumb from "../components/Layout/AppBreadcrumb";
 import { useAppSelector } from "../redux/hooks";
 import { getOrdersByUser } from "../services/orderService";
 import type { Order } from "../types/order";
+import { getProductImage } from "../utils/getProductImage";
 import { PAYMENT_LABELS, STATUS_COLORS, STATUS_LABELS, formatDate, formatPrice } from "../utils/orderFormat";
 
 export default function OrderHistory() {
@@ -52,48 +53,53 @@ export default function OrderHistory() {
     } else if (orders.length === 0) {
         content = (
             <div className="text-center py-5">
-                <p className="mb-3">Bạn chưa có đơn hàng nào.</p>
+                <i className="bi bi-bag fs-1 text-muted"></i>
+                <p className="my-3">Bạn chưa có đơn hàng nào.</p>
                 <Link to="/" className="btn btn-primary">Mua sắm ngay</Link>
             </div>
         );
     } else {
         content = (
-            <div className="table-responsive">
-                <table className="table align-middle">
-                    <thead>
-                        <tr>
-                            <th>Mã đơn</th>
-                            <th>Ngày đặt</th>
-                            <th>Sản phẩm</th>
-                            <th>Thanh toán</th>
-                            <th>Tổng tiền</th>
-                            <th>Trạng thái</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {orders.map((order) => (
-                            <tr key={order.id}>
-                                <td>{order.id}</td>
-                                <td>{formatDate(order.createdAt)}</td>
-                                <td>
-                                    {order.items.map((item) => (
-                                        <div key={item.productId}>
-                                            {item.name} x{item.quantity}
-                                        </div>
-                                    ))}
-                                </td>
-                                <td>{PAYMENT_LABELS[order.payment]}</td>
-                                <td>{formatPrice(order.total)}</td>
-                                <td>
-                                    <span className={"badge bg-" + STATUS_COLORS[order.status]}>
-                                        {STATUS_LABELS[order.status]}
-                                    </span>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            <>
+                {orders.map((order) => (
+                    <div key={order.id} className="card mb-3">
+                        <div className="card-header d-flex justify-content-between align-items-center bg-white">
+                            <div>
+                                <strong>Đơn {order.id}</strong>
+                                <span className="text-muted small ms-3">{formatDate(order.createdAt)}</span>
+                            </div>
+                            <span className={"badge bg-" + STATUS_COLORS[order.status]}>
+                                {STATUS_LABELS[order.status]}
+                            </span>
+                        </div>
+                        <div className="card-body">
+                            {order.items.map((item) => (
+                                <div key={item.productId} className="d-flex align-items-center gap-3 mb-2">
+                                    <img
+                                        src={getProductImage(item.image)}
+                                        alt={item.name}
+                                        width={56}
+                                        height={56}
+                                        className="rounded"
+                                        style={{ objectFit: "contain" }}
+                                    />
+                                    <div className="flex-grow-1">{item.name}</div>
+                                    <div className="text-muted">x{item.quantity}</div>
+                                    <div style={{ minWidth: 110 }} className="text-end">
+                                        {formatPrice(item.price * item.quantity)}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="card-footer d-flex justify-content-between align-items-center bg-white">
+                            <span className="text-muted small">{PAYMENT_LABELS[order.payment]}</span>
+                            <span>
+                                Tổng tiền: <strong className="text-primary fs-5">{formatPrice(order.total)}</strong>
+                            </span>
+                        </div>
+                    </div>
+                ))}
+            </>
         );
     }
 
