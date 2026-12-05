@@ -4,8 +4,14 @@ import AppBreadcrumb from "../components/Layout/AppBreadcrumb";
 import { useAppSelector } from "../redux/hooks";
 import { getOrdersByUser } from "../services/orderService";
 import type { Order } from "../types/order";
-import { getProductImage } from "../utils/getProductImage";
-import { PAYMENT_LABELS, STATUS_COLORS, STATUS_LABELS, formatDate, formatPrice } from "../utils/orderFormat";
+import {
+    PAYMENT_LABELS,
+    STATUS_COLORS,
+    STATUS_LABELS,
+    formatDate,
+    formatPrice,
+    getOrderStatus,
+} from "../utils/orderFormat";
 
 export default function OrderHistory() {
     const user = useAppSelector((state) => state.auth.user);
@@ -13,6 +19,7 @@ export default function OrderHistory() {
     const [orders, setOrders] = useState<Order[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [now, setNow] = useState(() => Date.now());
 
     useEffect(() => {
         if (userId === null) {
@@ -41,6 +48,11 @@ export default function OrderHistory() {
         };
     }, [userId]);
 
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(timer);
+    }, []);
+
     if (!user) {
         return <Navigate to="/login" state={{ from: "/orders" }} replace />;
     }
@@ -53,59 +65,68 @@ export default function OrderHistory() {
     } else if (orders.length === 0) {
         content = (
             <div className="text-center py-5">
-                <i className="bi bi-bag fs-1 text-muted"></i>
-                <p className="my-3">Bạn chưa có đơn hàng nào.</p>
-                <Link to="/" className="btn btn-primary">Mua sắm ngay</Link>
+                <p className="mb-3">Bạn chưa có đơn hàng nào.</p>
+                <Link to="/categories" className="btn btn-primary">Mua sắm ngay</Link>
             </div>
         );
     } else {
         content = (
-            <>
-                {orders.map((order) => (
-                    <div key={order.id} className="card mb-3">
-                        <div className="card-header d-flex justify-content-between align-items-center bg-white">
-                            <div>
-                                <strong>Đơn {order.id}</strong>
-                                <span className="text-muted small ms-3">{formatDate(order.createdAt)}</span>
-                            </div>
-                            <span className={"badge bg-" + STATUS_COLORS[order.status]}>
-                                {STATUS_LABELS[order.status]}
-                            </span>
-                        </div>
-                        <div className="card-body">
-                            {order.items.map((item) => (
-                                <div key={item.productId} className="d-flex align-items-center gap-3 mb-2">
-                                    <img
-                                        src={getProductImage(item.image)}
-                                        alt={item.name}
-                                        width={56}
-                                        height={56}
-                                        className="rounded"
-                                        style={{ objectFit: "contain" }}
-                                    />
-                                    <div className="flex-grow-1">{item.name}</div>
-                                    <div className="text-muted">x{item.quantity}</div>
-                                    <div style={{ minWidth: 110 }} className="text-end">
-                                        {formatPrice(item.price * item.quantity)}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                        <div className="card-footer d-flex justify-content-between align-items-center bg-white">
-                            <span className="text-muted small">{PAYMENT_LABELS[order.payment]}</span>
-                            <span>
-                                Tổng tiền: <strong className="text-primary fs-5">{formatPrice(order.total)}</strong>
-                            </span>
-                        </div>
-                    </div>
-                ))}
-            </>
+            <div className="table-responsive">
+                <table className="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Ngày đặt</th>
+                            <th>Sản phẩm</th>
+                            <th>Thanh toán</th>
+                            <th>Tổng tiền</th>
+                            <th>Trạng thái</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {orders.map((order) => {
+                            const status = getOrderStatus(order, now);
+                            return (
+                                <tr key={order.id}>
+                                    <td>{order.id}</td>
+                                    <td>{formatDate(order.createdAt)}</td>
+                                    <td>
+                                        {order.items.map((item) => (
+                                            <div key={item.productId}>
+                                                {item.name} x{item.quantity}
+                                            </div>
+                                        ))}
+                                    </td>
+                                    <td>{PAYMENT_LABELS[order.payment]}</td>
+                                    <td>
+                                        <div>{formatPrice(order.total)}</div>
+                                        {typeof order.discountAmount === "number" && order.discountAmount > 0 && (
+                                            <div className="small text-success">Đã giảm {formatPrice(order.discountAmount)}</div>
+                                        )}
+                                    </td>
+                                    <td>
+                                        <span className={"badge bg-" + STATUS_COLORS[status]}>
+                                            {STATUS_LABELS[status]}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <Link to={"/shipping/" + order.id} className="btn btn-sm btn-outline-primary">
+                                            {status === "delivered" ? "Chi tiết" : "Theo dõi"}
+                                        </Link>
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
         );
     }
 
     return (
         <div className="container my-4">
-            <AppBreadcrumb items={[{ label: "Trang chủ", to: "/" }, { label: "Lịch sử đơn hàng" }]} />
+            <AppBreadcrumb items={[{ label: "Trang chủ", to: "/categories" }, { label: "Lịch sử đơn hàng" }]} />
             <h2 className="mb-4">Lịch sử đơn hàng</h2>
             {content}
         </div>
