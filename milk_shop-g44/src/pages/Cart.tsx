@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AppBreadcrumb from "../components/Layout/AppBreadcrumb";
+import CheckoutSteps from "../components/Order/CheckoutSteps";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import { removeFromCart, setQuantity } from "../redux/slices/cartSlice";
 import { fetchCategoryData } from "../redux/slices/categorySlice";
@@ -140,6 +141,7 @@ export default function Cart() {
         <div className="container my-4">
             <AppBreadcrumb items={[{ label: "Trang chủ", to: "/" }, { label: "Giỏ hàng" }]} />
             <h2 className="mb-4">Giỏ hàng</h2>
+            <CheckoutSteps current={0} />
             {content}
         </div>
     );
